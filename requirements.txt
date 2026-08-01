@@ -9,5 +9,5 @@ pillow
 datasets
 imagehash
 torch
-open-clip-torch
+transformers
 faiss-cpu

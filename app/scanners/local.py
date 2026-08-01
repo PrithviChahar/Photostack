@@ -85,7 +85,13 @@ def iter_images(root: Path):
             yield p
 
 
-def process_file(db: Session, path: Path, force: bool) -> dict:
+def process_file(
+    db: Session,
+    path: Path,
+    force: bool,
+    source: str = "local",
+    taken_at: datetime | None = None,
+) -> dict:
     rel = str(path)
     existing = db.query(Photo).filter_by(path=rel).one_or_none()
     if existing is not None and not force:
@@ -96,9 +102,10 @@ def process_file(db: Session, path: Path, force: bool) -> dict:
         if duplicate is not None:
             return {"dup_sha_skipped": 1}
     stat = path.stat()
-    taken_at = exif_taken_at(path)
     if taken_at is None:
-        taken_at = datetime.fromtimestamp(stat.st_mtime, tz=local_tzinfo())
+        taken_at = exif_taken_at(path)
+        if taken_at is None:
+            taken_at = datetime.fromtimestamp(stat.st_mtime, tz=local_tzinfo())
     width, height, content_type = image_metadata(path)
     thumb_rel = thumbnail_for(path, sha)
     if existing is not None:
@@ -112,7 +119,7 @@ def process_file(db: Session, path: Path, force: bool) -> dict:
         return {"updated": 1}
     db.add(
         Photo(
-            source="local",
+            source=source,
             path=rel,
             sha256=sha,
             file_size=stat.st_size,
@@ -126,7 +133,7 @@ def process_file(db: Session, path: Path, force: bool) -> dict:
     return {"added": 1}
 
 
-def scan(root: Path, force: bool = False) -> dict:
+def scan(root: Path, force: bool = False, source: str = "local") -> dict:
     counts = {"added": 0, "updated": 0, "skipped": 0, "not_images": 0, "errors": 0}
     db = SessionLocal()
     try:
@@ -136,7 +143,7 @@ def scan(root: Path, force: bool = False) -> dict:
         counts["not_images"] = len(all_files) - len(files)
         for i, path in enumerate(files):
             try:
-                for key, value in process_file(db, path, force).items():
+                for key, value in process_file(db, path, force, source=source).items():
                     counts[key] = counts.get(key, 0) + value
             except Exception as exc:
                 counts["errors"] += 1

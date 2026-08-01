@@ -21,6 +21,8 @@ def ensure_schema() -> None:
         conn.execute(text("CREATE INDEX IF NOT EXISTS ix_photo_category ON photo (category)"))
         conn.execute(text("ALTER TABLE photo ADD COLUMN IF NOT EXISTS face_cluster_id INTEGER"))
         conn.execute(text("CREATE INDEX IF NOT EXISTS ix_photo_face_cluster ON photo (face_cluster_id)"))
+    from app import models  # noqa: F401  - registers models on Base.metadata
+    Base.metadata.create_all(engine)
 
 
 def get_db():

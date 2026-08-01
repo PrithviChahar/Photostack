@@ -8,5 +8,9 @@ class Settings(BaseSettings):
         "postgresql+psycopg://photostack:photostack@localhost:5432/photostack"
     )
 
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    google_redirect_uri: str = "http://localhost:8001/auth/google/callback"
+
 
 settings = Settings()

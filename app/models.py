@@ -23,6 +23,7 @@ class Photo(Base):
     dup_group_id: Mapped[int | None] = mapped_column(Integer, index=True)
     category: Mapped[str | None] = mapped_column(String(32), index=True)
     category_score: Mapped[float | None] = mapped_column(Float)
+    face_cluster_id: Mapped[int | None] = mapped_column(Integer, index=True)
     ingested_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

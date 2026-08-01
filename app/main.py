@@ -3,7 +3,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from app.routers import search
+from app.routers import clusters, search
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
@@ -16,6 +16,7 @@ def health():
 
 
 app.include_router(search.router)
+app.include_router(clusters.router)
 app.mount(
     "/thumbs",
     StaticFiles(directory=str(PROJECT_ROOT / "data" / "processed" / "thumbs")),

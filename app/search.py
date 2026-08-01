@@ -48,6 +48,17 @@ def _text_vector(query: str) -> np.ndarray:
     return vec.numpy()[0]
 
 
+def thumbnail_url(path: str | None) -> str | None:
+    """Map a stored thumbnail path to the /thumbs mount URL."""
+    if not path:
+        return None
+    rel = Path(path).as_posix()
+    prefix = "data/processed/thumbs/"
+    if rel.startswith(prefix):
+        rel = rel[len(prefix):]
+    return "/thumbs/" + rel
+
+
 def _to_result(db, pos: int, score: float) -> dict:
     from app.models import Photo
 
@@ -60,7 +71,7 @@ def _to_result(db, pos: int, score: float) -> dict:
         "filename": Path(photo.path).name,
         "category": photo.category,
         "score": float(score),
-        "thumbnail": photo.thumbnail_path,
+        "thumbnail": thumbnail_url(photo.thumbnail_path),
     }
 
 

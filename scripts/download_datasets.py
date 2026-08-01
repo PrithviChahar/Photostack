@@ -1,11 +1,12 @@
 """Download and assemble the test photo library under data/raw/.
 
-Five independent sources:
-  faces/      - LFW via scikit-learn (folder name = person identity)
-  documents/  - RVL-CDIP sample via Hugging Face (labels.csv = class)
-  receipts/   - synthetically drawn receipts (ground truth fully known)
-  general/    - COCO sample via Hugging Face (everyday scenes)
-  variants/   - generated near-duplicates of real images (labels.csv = true group)
+Six independent sources:
+  faces/         - LFW via scikit-learn (folder name = person identity)
+  documents/     - RVL-CDIP sample via Hugging Face (labels.csv = class)
+  receipts/      - synthetically drawn receipts (ground truth fully known)
+  prescriptions/ - synthetically drawn prescriptions (ground truth fully known)
+  general/       - COCO sample via Hugging Face (everyday scenes)
+  variants/      - generated near-duplicates of real images (labels.csv = true group)
 
 Each source is optional; a failing source does not block the others.
 Safe to re-run: sources that are already populated are skipped.
@@ -27,6 +28,7 @@ N_FACE_PEOPLE = 40
 DOCS_PER_CLASS = 5
 N_COCO = 60
 N_RECEIPTS = 30
+N_PRESCRIPTIONS = 30
 
 RVL_CDIP_CLASSES = [
     "letter",
@@ -244,6 +246,122 @@ def download_receipts() -> int:
     return saved
 
 
+def download_prescriptions() -> int:
+    target = RAW / "prescriptions"
+    if is_populated(target):
+        count = len(list(target.glob("*.png")))
+        print(f"[prescriptions] already populated - skipping ({count} images)")
+        return count
+    target.mkdir(parents=True, exist_ok=True)
+    saved = 0
+    with open(target / "labels.csv", "w") as f:
+        f.write("file,doctor,patient,drug,strength,sig,date\n")
+        for i in range(N_PRESCRIPTIONS):
+            img, doctor, patient, drug, strength, sig, date = make_prescription(i)
+            img.save(target / f"prescription_{i:04d}.png")
+            f.write(
+                f"prescription_{i:04d}.png,{doctor},{patient},{drug},"
+                f"{strength},{sig},{date}\n"
+            )
+            saved += 1
+    print(f"[prescriptions] generated {saved} synthetic prescriptions in {target}")
+    return saved
+
+
+def make_prescription(seed: int) -> tuple[Image.Image, str, str, str, str, str, str]:
+    rng = random.Random(seed + 1000)
+    pharmacies = [
+        "City Pharmacy",
+        "MedPlus Rx",
+        "Cornerstone Drugstore",
+        "Lakeview Pharmacy",
+        "Wellness Rx",
+    ]
+    doctors = [
+        "Dr. Sarah Chen",
+        "Dr. Michael Okafor",
+        "Dr. Priya Nair",
+        "Dr. James Whitfield",
+        "Dr. Elena Rodriguez",
+        "Dr. David Kim",
+        "Dr. Aisha Bello",
+        "Dr. Robert Hall",
+    ]
+    patients = [
+        "John Doe", "Maria Garcia", "Wei Zhang", "Fatima Al-Sayed", "David Cohen",
+        "Emily Johnson", "Carlos Rivera", "Hannah Miller", "Omar Hassan",
+        "Lily Thompson", "George Patel", "Anna Kowalski",
+    ]
+    drugs = [
+        ("Amoxicillin", "500 mg", "Take 1 capsule by mouth three times daily for 10 days"),
+        ("Lisinopril", "10 mg", "Take 1 tablet by mouth once daily"),
+        ("Metformin", "500 mg", "Take 1 tablet by mouth twice daily with meals"),
+        ("Atorvastatin", "20 mg", "Take 1 tablet by mouth once daily at bedtime"),
+        ("Metoprolol Succinate", "25 mg", "Take 1 tablet by mouth once daily"),
+        ("Omeprazole", "20 mg", "Take 1 capsule by mouth once daily before breakfast"),
+        ("Levothyroxine", "75 mcg", "Take 1 tablet by mouth once daily on an empty stomach"),
+        ("Sertraline", "50 mg", "Take 1 tablet by mouth once daily"),
+        ("Losartan", "50 mg", "Take 1 tablet by mouth once daily"),
+        ("Azithromycin", "250 mg", "Take 2 tablets by mouth on day 1, then 1 tablet daily"),
+        ("Gabapentin", "300 mg", "Take 1 capsule by mouth three times daily"),
+        ("Albuterol HFA", "90 mcg", "Inhale 1-2 puffs every 4 to 6 hours as needed"),
+    ]
+    quantities = [7, 14, 30, 60, 90]
+    w = rng.randint(400, 460)
+    h = rng.randint(540, 620)
+    img = Image.new("RGB", (w, h), "white")
+    d = ImageDraw.Draw(img)
+    font_small = ImageFont.load_default(size=16)
+    font_med = ImageFont.load_default(size=22)
+    font_big = ImageFont.load_default(size=rng.randint(26, 32))
+    font_title = ImageFont.load_default(size=rng.randint(20, 24))
+
+    pharmacy = rng.choice(pharmacies)
+    doctor = rng.choice(doctors)
+    patient = rng.choice(patients)
+    drug, strength, sig = rng.choice(drugs)
+    quantity = rng.choice(quantities)
+    refills = rng.randint(0, 5)
+    date = f"{rng.randint(1, 28):02d}/{rng.randint(1, 12):02d}/2025"
+    dob = f"{rng.randint(1, 28):02d}/{rng.randint(1, 12):02d}/{rng.randint(1945, 2000)}"
+    rx_num = rng.randint(100000, 999999)
+    top = rng.randint(16, 30)
+
+    d.text((w / 2 - 8 * len(pharmacy), top), pharmacy, fill="black", font=font_big)
+    d.text((w / 2 - 85, top + 34 + rng.randint(0, 6)), "900 Health Lane | Anytown, USA | (555) 010-2030",
+           fill="gray", font=font_small)
+    d.text((w / 2 - 45, top + 62 + rng.randint(0, 6)), f"Rx #{rx_num}", fill="black", font=font_med)
+    d.line([(20, top + 96), (w - 20, top + 96)], fill="black")
+
+    y = top + 116 + rng.randint(0, 10)
+    d.text((24, y), "Patient:", fill="black", font=font_small)
+    d.text((110, y), patient, fill="black", font=font_small)
+    d.text((w / 2 + 30, y), f"DOB: {dob}", fill="black", font=font_small)
+    d.text((24, y + rng.randint(26, 32)), "Doctor:", fill="black", font=font_small)
+    d.text((110, y + rng.randint(26, 32)), doctor, fill="black", font=font_small)
+    d.line([(20, y + rng.randint(66, 78)), (w - 20, y + rng.randint(66, 78))], fill="black")
+
+    y2 = y + rng.randint(92, 110)
+    d.text((24, y2), "Drug:", fill="black", font=font_small)
+    d.text((110, y2), drug, fill="black", font=font_med)
+    d.text((24, y2 + rng.randint(30, 36)), "Strength:", fill="black", font=font_small)
+    d.text((110, y2 + rng.randint(30, 36)), strength, fill="black", font=font_small)
+    d.text((24, y2 + rng.randint(58, 68)), "Quantity:", fill="black", font=font_small)
+    d.text((110, y2 + rng.randint(58, 68)), str(quantity), fill="black", font=font_small)
+    d.text((24, y2 + rng.randint(86, 98)), "Sig:", fill="black", font=font_small)
+    d.text((110, y2 + rng.randint(86, 98)), sig, fill="black", font=font_small)
+    d.text((24, y2 + rng.randint(118, 132)), "Refills:", fill="black", font=font_small)
+    d.text((110, y2 + rng.randint(118, 132)), str(refills), fill="black", font=font_small)
+    d.line([(20, y2 + rng.randint(146, 164)), (w - 20, y2 + rng.randint(146, 164))], fill="black")
+
+    y3 = y2 + rng.randint(172, 192)
+    d.text((24, y3), f"Date: {date}", fill="black", font=font_small)
+    d.text((w / 2 + 20, y3), "Dispense as written", fill="gray", font=font_small)
+    d.line([(110, y3 + rng.randint(40, 52)), (260, y3 + rng.randint(40, 52))], fill="black")
+    d.text((110, y3 + rng.randint(54, 66)), doctor, fill="black", font=font_small)
+    return img, doctor, patient, drug, strength, sig, date
+
+
 def download_general() -> int:
     target = RAW / "general"
     if is_populated(target):
@@ -408,6 +526,7 @@ def main() -> int:
     results["faces"] = download_faces()
     results["documents"] = download_documents()
     results["receipts"] = download_receipts()
+    results["prescriptions"] = download_prescriptions()
     results["general"] = download_general()
     results["variants"] = build_variants()
     print("\n=== Summary ===")

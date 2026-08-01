@@ -8,3 +8,6 @@ scipy
 pillow
 datasets
 imagehash
+torch
+open-clip-torch
+faiss-cpu

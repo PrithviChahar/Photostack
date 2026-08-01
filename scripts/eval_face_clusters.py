@@ -33,6 +33,8 @@ def main() -> int:
     predicted = []
     for p in rows:
         parts = Path(p.path).parts
+        if "faces" not in parts:
+            continue
         person = parts[parts.index("faces") + 1]
         truth.append(person)
         predicted.append(int(p.face_cluster_id))

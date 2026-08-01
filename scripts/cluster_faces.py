@@ -39,7 +39,10 @@ MARGIN = 0.2
 def photos_to_process(db, source: str) -> list[Photo]:
     rows = db.query(Photo).all()
     if source == "faces":
-        selected = [p for p in rows if "\\faces\\" in p.path]
+        selected = [
+            p for p in rows
+            if "\\faces\\" in p.path or "\\google_photos\\" in p.path
+        ]
     elif source == "category":
         selected = [p for p in rows if p.category == "people"]
     else:
@@ -58,7 +61,7 @@ def detect_and_crop(path: Path) -> np.ndarray | None:
     cascade = cv2.CascadeClassifier(
         str(Path(cv2.data.haarcascades) / "haarcascade_frontalface_default.xml")
     )
-    faces = cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=5, minSize=(40, 40))
+    faces = cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=3, minSize=(40, 40))
     if len(faces) == 0:
         return None
     x, y, w, h = max(faces, key=lambda f: f[2] * f[3])
@@ -77,14 +80,32 @@ def build_embeddings(db, source: str, force: bool) -> tuple[np.ndarray, np.ndarr
     if not force and IDS_PATH.exists() and VECTORS_PATH.exists():
         ids = np.load(IDS_PATH)
         vectors = np.load(VECTORS_PATH)
-        print(f"reusing cached embeddings: {len(ids)} faces (--force to redo)")
+        cached = set(ids.tolist())
+        todo = [p for p in photos if int(p.id) not in cached]
+        if not todo:
+            print(f"reusing cached embeddings: {len(ids)} faces (--force to redo)")
+            return ids, vectors
+        print(f"cached embeddings: {len(ids)} faces; embedding {len(todo)} new photo(s)")
+        new_ids, new_vectors = embed_photos(todo)
+        if len(new_ids) == 0:
+            return ids, vectors
+        ids = np.concatenate([ids, new_ids])
+        vectors = np.concatenate([vectors, new_vectors])
+        np.save(IDS_PATH, ids)
+        np.save(VECTORS_PATH, vectors)
+        print(f"total faces cached: {len(ids)}")
         return ids, vectors
 
+    print(f"detecting faces in {len(photos)} photos (Haar cascade)")
+    return embed_photos(photos)
+
+
+def embed_photos(photos) -> tuple[np.ndarray, np.ndarray]:
+    """Detect and embed faces for the given photos (crops cached on disk)."""
     import cv2
     import torch
     from facenet_pytorch import InceptionResnetV1
 
-    print(f"detecting faces in {len(photos)} photos (Haar cascade)")
     CROP_DIR.mkdir(parents=True, exist_ok=True)
     model = InceptionResnetV1(pretrained="vggface2").eval()
 

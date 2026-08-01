@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import RedirectResponse
 
 from app.db import get_db
 from app.google import GoogleAuthError, create_session, delete_session, get_access_token, get_session
@@ -31,6 +32,27 @@ def new_session(db=Depends(get_db)):
         "media_items_set": session.get("mediaItemsSet", False),
         "expire_time": session.get("expireTime"),
     }
+
+
+@router.get("/sessions/{session_id}/pick")
+def open_picker(session_id: str, db=Depends(get_db)):
+    """Redirect the browser straight to the Google picker UI.
+
+    The pickerUri is very long and easy to truncate when copy-pasting, so
+    this short URL is the reliable way to open it.
+    """
+    token = _token(db)
+    try:
+        session = get_session(token, session_id)
+    except GoogleAuthError as exc:
+        raise _picker_error(exc)
+    picker_uri = session.get("pickerUri")
+    if not picker_uri:
+        raise HTTPException(
+            status_code=409,
+            detail="session has no picker URI (picking already finished?)",
+        )
+    return RedirectResponse(picker_uri, status_code=302)
 
 
 @router.get("/sessions/{session_id}")

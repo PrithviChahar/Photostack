@@ -4,5 +4,7 @@ sqlalchemy
 psycopg[binary]
 pydantic-settings
 scikit-learn
+scipy
 pillow
 datasets
+imagehash

@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from app.config import settings
@@ -9,6 +9,13 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
 class Base(DeclarativeBase):
     pass
+
+
+def ensure_schema() -> None:
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE photo ADD COLUMN IF NOT EXISTS perceptual_hash VARCHAR(16)"))
+        conn.execute(text("ALTER TABLE photo ADD COLUMN IF NOT EXISTS dup_group_id INTEGER"))
+        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_photo_dup_group_id ON photo (dup_group_id)"))
 
 
 def get_db():

@@ -94,7 +94,7 @@ def process_file(db: Session, path: Path, force: bool) -> dict:
     if existing is None:
         duplicate = db.query(Photo).filter_by(sha256=sha).one_or_none()
         if duplicate is not None:
-            return {"skipped": 1}
+            return {"dup_sha_skipped": 1}
     stat = path.stat()
     taken_at = exif_taken_at(path)
     if taken_at is None:
@@ -147,6 +147,18 @@ def scan(root: Path, force: bool = False) -> dict:
         db.commit()
         if len(files) % BATCH_SIZE != 0:
             print(f"  ...{len(files)}/{len(files)} processed")
+        root_prefix = str(root) + "\\"
+        seen = {str(p) for p in all_files}
+        stale = (
+            db.query(Photo)
+            .filter(Photo.path.like(root_prefix + "%", escape="!"), Photo.path.notin_(seen))
+            .all()
+        )
+        for p in stale:
+            db.delete(p)
+        db.commit()
+        if stale:
+            print(f"pruned {len(stale)} rows whose files no longer exist")
     finally:
         db.close()
     return counts

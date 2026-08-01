@@ -12,6 +12,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from app.db import ensure_schema
 from app.scanners.local import PROJECT_ROOT, scan
 
 
@@ -27,11 +28,12 @@ def main() -> int:
         return 1
 
     print(f"scanning {root} (force={args.force})")
+    ensure_schema()
     counts = scan(root, force=args.force)
 
     print("\n=== Summary ===")
-    for key in ("added", "updated", "skipped", "not_images", "errors"):
-        print(f"{key:12s}: {counts.get(key, 0)}")
+    for key in ("added", "updated", "skipped", "dup_sha_skipped", "not_images", "errors"):
+        print(f"{key:15s}: {counts.get(key, 0)}")
     return 0
 
 

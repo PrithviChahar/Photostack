@@ -29,7 +29,7 @@ def list_clusters(db=Depends(get_db)):
                 "cluster_id": cid,
                 "photos": n,
                 "representative": rep_id,
-                "thumbnail": _thumb_url(rep.thumbnail_path if rep else None),
+                "thumbnail": thumbnail_url(rep.thumbnail_path if rep else None),
             }
         )
     return {"count": len(clusters), "clusters": clusters}
@@ -60,7 +60,7 @@ def cluster_photos(
                 "path": p.path,
                 "filename": Path(p.path).name,
                 "category": p.category,
-                "thumbnail": _thumb_url(p.thumbnail_path),
+                "thumbnail": thumbnail_url(p.thumbnail_path),
             }
             for p in photos
         ],

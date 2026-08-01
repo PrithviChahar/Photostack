@@ -16,5 +16,21 @@ services:
       timeout: 3s
       retries: 15
 
+  api:
+    build: .
+    container_name: photostack-api
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://photostack:photostack@db:5432/photostack
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./data:/app/data
+
 volumes:
   pgdata:

@@ -3,3 +3,6 @@ uvicorn[standard]
 sqlalchemy
 psycopg[binary]
 pydantic-settings
+scikit-learn
+pillow
+datasets

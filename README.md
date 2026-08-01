@@ -190,5 +190,5 @@ so don't claim a precise accuracy number for that split.
   through the live OAuth + Picker flow; not stress-tested at large import
   volumes.
 
-  Author
-Prithvi Chahar
+  Author :
+ Prithvi Chahar

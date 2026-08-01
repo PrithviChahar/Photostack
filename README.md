@@ -189,3 +189,6 @@ so don't claim a precise accuracy number for that split.
 - **Google Photos connector tested with a small number of real photos**
   through the live OAuth + Picker flow; not stress-tested at large import
   volumes.
+
+  Author
+Prithvi Chahar

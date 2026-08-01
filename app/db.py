@@ -16,6 +16,9 @@ def ensure_schema() -> None:
         conn.execute(text("ALTER TABLE photo ADD COLUMN IF NOT EXISTS perceptual_hash VARCHAR(16)"))
         conn.execute(text("ALTER TABLE photo ADD COLUMN IF NOT EXISTS dup_group_id INTEGER"))
         conn.execute(text("CREATE INDEX IF NOT EXISTS ix_photo_dup_group_id ON photo (dup_group_id)"))
+        conn.execute(text("ALTER TABLE photo ADD COLUMN IF NOT EXISTS category VARCHAR(32)"))
+        conn.execute(text("ALTER TABLE photo ADD COLUMN IF NOT EXISTS category_score FLOAT"))
+        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_photo_category ON photo (category)"))
 
 
 def get_db():

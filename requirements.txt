@@ -11,3 +11,4 @@ imagehash
 torch
 transformers
 faiss-cpu
+pytesseract

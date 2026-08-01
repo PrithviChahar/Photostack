@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import BigInteger, DateTime, Integer, String, func
+from sqlalchemy import BigInteger, DateTime, Float, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -21,6 +21,8 @@ class Photo(Base):
     thumbnail_path: Mapped[str | None] = mapped_column(String(512))
     perceptual_hash: Mapped[str | None] = mapped_column(String(16))
     dup_group_id: Mapped[int | None] = mapped_column(Integer, index=True)
+    category: Mapped[str | None] = mapped_column(String(32), index=True)
+    category_score: Mapped[float | None] = mapped_column(Float)
     ingested_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
